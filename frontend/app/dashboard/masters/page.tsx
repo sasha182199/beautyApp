@@ -89,7 +89,7 @@ export default function MastersPage() {
       return null;
     }
 
-    return fetch(`http://localhost:4000${path}`, {
+    return fetch(`/api${path}`, {
       ...options,
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),

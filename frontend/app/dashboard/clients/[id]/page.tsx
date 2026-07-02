@@ -154,7 +154,7 @@ function getImageSrc(imageUrl: string) {
     return imageUrl;
   }
 
-  return `http://localhost:4000${imageUrl}`;
+  return `/api${imageUrl}`;
 }
 
 function calculateAppointmentRevenue(appointment: Appointment) {
@@ -200,7 +200,7 @@ export default function ClientDetailsPage() {
     setMessage('');
 
     try {
-      const response = await fetch(`http://localhost:4000/clients/${clientId}`, {
+      const response = await fetch(`/api/clients/${clientId}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -242,7 +242,7 @@ export default function ClientDetailsPage() {
     setMessage('');
 
     try {
-      const response = await fetch(`http://localhost:4000/appointments/photos/${photoId}`, {
+      const response = await fetch(`/api/appointments/photos/${photoId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -295,7 +295,7 @@ export default function ClientDetailsPage() {
     setMessage('');
 
     try {
-      const response = await fetch(`http://localhost:4000/appointments/photos/${photoId}`, {
+      const response = await fetch(`/api/appointments/photos/${photoId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,

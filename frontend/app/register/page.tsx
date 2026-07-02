@@ -20,7 +20,7 @@ export default function HomePage() {
             setLoading(true);
 
             const response = await fetch(
-                'http://localhost:4000/auth/register',
+                '/api/auth/register',
                 {
                     method: 'POST',
                     headers: {

@@ -17,7 +17,7 @@ export default function LoginPage() {
         try {
             setLoading(true);
 
-            const response = await fetch('http://localhost:4000/auth/login', {
+            const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -95,7 +95,7 @@ function getAvatarSrc(avatarUrl: string | null) {
     return avatarUrl;
   }
 
-  return `http://localhost:4000${avatarUrl}`;
+  return `/api${avatarUrl}`;
 }
 
 function initialsFor(user: ProfileUser | null) {
@@ -134,7 +134,7 @@ export default function ProfilePage() {
     setMessage('');
 
     try {
-      const response = await fetch('http://localhost:4000/users/me', {
+      const response = await fetch('/api/users/me', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -192,7 +192,7 @@ export default function ProfilePage() {
     setSuccess('');
 
     try {
-      const response = await fetch('http://localhost:4000/users/me', {
+      const response = await fetch('/api/users/me', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -284,7 +284,7 @@ export default function ProfilePage() {
     setSuccess('');
 
     try {
-      const response = await fetch('http://localhost:4000/users/me/avatar', {
+      const response = await fetch('/api/users/me/avatar', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,

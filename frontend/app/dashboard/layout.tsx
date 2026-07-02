@@ -25,7 +25,7 @@ function getAvatarSrc(avatarUrl?: string | null) {
         return avatarUrl;
     }
 
-    return `http://localhost:4000${avatarUrl}`;
+    return `/api${avatarUrl}`;
 }
 
 function getInitials(user: StoredUser | null) {

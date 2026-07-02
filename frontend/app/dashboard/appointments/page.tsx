@@ -253,7 +253,7 @@ function getImageSrc(imageUrl: string) {
     return imageUrl;
   }
 
-  return `http://localhost:4000${imageUrl}`;
+  return `/api${imageUrl}`;
 }
 
 function ActionIcon({ type }: { type: 'edit' | 'done' | 'cancel' | 'delete' }) {
@@ -316,7 +316,7 @@ export default function AppointmentsPage() {
       return null;
     }
 
-    return fetch(`http://localhost:4000${path}`, {
+    return fetch(`/api${path}`, {
       ...options,
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -607,7 +607,7 @@ export default function AppointmentsPage() {
       }
 
       const response = await fetch(
-        `http://localhost:4000/appointments/${appointmentId}/photos`,
+        `/api/appointments/${appointmentId}/photos`,
         {
           method: 'POST',
           headers: {

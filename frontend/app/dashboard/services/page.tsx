@@ -39,7 +39,7 @@ export default function ServicesPage() {
 
   async function loadServices(token: string) {
     try {
-      const response = await fetch('http://localhost:4000/services', {
+      const response = await fetch('/api/services', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -81,7 +81,7 @@ export default function ServicesPage() {
       return;
     }
 
-    const response = await fetch('http://localhost:4000/services', {
+    const response = await fetch('/api/services', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

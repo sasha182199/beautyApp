@@ -256,7 +256,7 @@ export default function DashboardPage() {
       return null;
     }
 
-    return fetch(`http://localhost:4000${path}`, {
+    return fetch(`/api${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
