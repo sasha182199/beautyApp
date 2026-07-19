@@ -1,15 +1,20 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
+import type { AuthService } from './auth.service';
+
+jest.mock('./auth.service', () => ({
+  AuthService: class AuthService {},
+}));
 
 describe('AuthController', () => {
   let controller: AuthController;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [AuthController],
-    }).compile();
+  beforeEach(() => {
+    const authService = {
+      register: jest.fn(),
+      login: jest.fn(),
+    } as unknown as AuthService;
 
-    controller = module.get<AuthController>(AuthController);
+    controller = new AuthController(authService);
   });
 
   it('should be defined', () => {

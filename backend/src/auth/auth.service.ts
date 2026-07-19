@@ -1,11 +1,21 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
 import { UserRole } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
-import { UnauthorizedException } from '@nestjs/common';
 import { LoginDto } from './dto/login.dto';
+import {
+  hashPassword,
+  normalizeEmail,
+  verifyStoredPassword,
+} from './passwords';
+
+const invalidCredentialsMessage = 'Invalid email or password';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -14,9 +24,13 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existingUser = await this.prisma.user.findUnique({
+    const email = normalizeEmail(dto.email);
+    const existingUser = await this.prisma.user.findFirst({
       where: {
-        email: dto.email,
+        email: {
+          equals: email,
+          mode: 'insensitive',
+        },
       },
     });
 
@@ -24,20 +38,20 @@ export class AuthService {
       throw new ConflictException('User with this email already exists');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await hashPassword(dto.password);
 
     const result = await this.prisma.$transaction(async (tx) => {
       const salon = await tx.salon.create({
         data: {
-          name: dto.salonName,
+          name: dto.salonName.trim(),
         },
       });
 
       const user = await tx.user.create({
         data: {
-          email: dto.email,
+          email,
           passwordHash,
-          firstName: dto.firstName,
+          firstName: dto.firstName.trim(),
           role: UserRole.OWNER,
           salonId: salon.id,
         },
@@ -72,9 +86,13 @@ export class AuthService {
     };
   }
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({
+    const email = normalizeEmail(dto.email);
+    const user = await this.prisma.user.findFirst({
       where: {
-        email: dto.email,
+        email: {
+          equals: email,
+          mode: 'insensitive',
+        },
       },
       include: {
         salon: true,
@@ -82,16 +100,27 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(invalidCredentialsMessage);
     }
 
-    const isPasswordValid = await bcrypt.compare(
+    const passwordVerification = await verifyStoredPassword(
       dto.password,
       user.passwordHash,
     );
 
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid email or password');
+    if (!passwordVerification.isValid) {
+      throw new UnauthorizedException(invalidCredentialsMessage);
+    }
+
+    if (passwordVerification.needsHashUpgrade) {
+      await this.prisma.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          passwordHash: await hashPassword(dto.password),
+        },
+      });
     }
 
     const token = await this.jwtService.signAsync({

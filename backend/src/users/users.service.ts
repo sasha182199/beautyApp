@@ -4,8 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
 import { calculateAppointmentRevenue } from '../appointments/appointment-revenue';
+import { hashPassword, normalizeEmail } from '../auth/passwords';
 import { AppointmentStatus, UserRole } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
@@ -121,16 +121,18 @@ export class UsersService {
   }
 
   async createMaster(currentUser: AuthenticatedUser, dto: CreateMasterDto) {
-    await this.ensureEmailIsAvailable(dto.email);
+    const email = normalizeEmail(dto.email);
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    await this.ensureEmailIsAvailable(email);
+
+    const passwordHash = await hashPassword(dto.password);
 
     return this.prisma.user.create({
       data: {
         firstName: dto.firstName.trim(),
         lastName: dto.lastName.trim(),
         phone: dto.phone.trim(),
-        email: dto.email.trim(),
+        email,
         passwordHash,
         role: UserRole.MASTER,
         salonId: currentUser.salonId,
@@ -154,7 +156,7 @@ export class UsersService {
     await this.ensureMasterBelongsToSalon(id, currentUser.salonId);
 
     if (dto.email) {
-      await this.ensureEmailIsAvailable(dto.email, id);
+      await this.ensureEmailIsAvailable(normalizeEmail(dto.email), id);
     }
 
     return this.prisma.user.update({
@@ -165,7 +167,7 @@ export class UsersService {
         firstName: dto.firstName?.trim(),
         lastName: dto.lastName?.trim(),
         phone: dto.phone?.trim(),
-        email: dto.email?.trim(),
+        email: dto.email ? normalizeEmail(dto.email) : undefined,
       },
       select: {
         id: true,
@@ -291,7 +293,10 @@ export class UsersService {
   private async ensureEmailIsAvailable(email: string, excludedUserId?: string) {
     const existingUser = await this.prisma.user.findFirst({
       where: {
-        email: email.trim(),
+        email: {
+          equals: normalizeEmail(email),
+          mode: 'insensitive',
+        },
         ...(excludedUserId
           ? {
               NOT: {
