@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Socket, connect as netConnect } from 'node:net';
-import { TLSSocket, connect as tlsConnect } from 'node:tls';
+import nodemailer from 'nodemailer';
 
 type MailMessage = {
   to: string;
@@ -23,6 +22,11 @@ type ResetEmailOptions = {
   firstName?: string | null;
   resetUrl: string;
 };
+
+const smtpConnectionTimeoutMs = 10_000;
+const smtpGreetingTimeoutMs = 10_000;
+const smtpSocketTimeoutMs = 15_000;
+const smtpSendTimeoutMs = 15_000;
 
 @Injectable()
 export class MailService {
@@ -71,9 +75,7 @@ export class MailService {
     if (!host || !from) {
       if (this.configService.get<string>('NODE_ENV') !== 'production') {
         console.info(
-          `[password-reset:development] SMTP is not configured. Reset URL for ${message.to}: ${extractResetUrl(
-            message.text,
-          )}`,
+          '[password-reset:development] SMTP is not configured; password reset email was not sent.',
         );
       } else {
         console.warn(
@@ -88,7 +90,7 @@ export class MailService {
     const user = this.configService.get<string>('SMTP_USER')?.trim();
     const password = this.configService.get<string>('SMTP_PASSWORD');
 
-    await sendSmtpMail(
+    await sendSmtpMailWithTimeout(
       {
         host,
         port,
@@ -101,10 +103,6 @@ export class MailService {
   }
 }
 
-function extractResetUrl(text: string) {
-  return text.split('\n').find((line) => line.startsWith('http')) ?? '';
-}
-
 function escapeHtml(value: string) {
   return value
     .replaceAll('&', '&amp;')
@@ -114,154 +112,53 @@ function escapeHtml(value: string) {
     .replaceAll("'", '&#39;');
 }
 
-function getAddress(value: string) {
-  const match = value.match(/<([^>]+)>/);
-  return (match?.[1] ?? value).trim();
-}
-
-function encodeHeader(value: string) {
-  if (/^[\x20-\x7e]*$/.test(value)) {
-    return value;
-  }
-
-  return `=?UTF-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`;
-}
-
-function normalizeLines(value: string) {
-  return value.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
-}
-
-async function sendSmtpMail(options: SmtpOptions, message: MailMessage) {
-  let socket: Socket | TLSSocket =
-    options.port === 465
-      ? tlsConnect(options.port, options.host, { servername: options.host })
-      : netConnect(options.port, options.host);
-
-  await waitForReady(socket);
-  await readResponse(socket);
-  await sendCommand(socket, `EHLO ${options.host}`);
-
-  if (options.port !== 465) {
-    await sendCommand(socket, 'STARTTLS');
-    socket = tlsConnect({ socket, servername: options.host });
-    await waitForReady(socket);
-    await sendCommand(socket, `EHLO ${options.host}`);
-  }
-
-  if (options.user && options.password) {
-    const credentials = Buffer.from(
-      `\u0000${options.user}\u0000${options.password}`,
-    ).toString('base64');
-    await sendCommand(socket, `AUTH PLAIN ${credentials}`);
-  }
-
-  await sendCommand(socket, `MAIL FROM:<${getAddress(options.from)}>`);
-  await sendCommand(socket, `RCPT TO:<${message.to}>`);
-  await sendCommand(socket, 'DATA', 354);
-
-  const boundary = `beauty-manager-${Date.now().toString(36)}`;
-  const payload = [
-    `From: ${encodeHeader(options.from)}`,
-    `To: ${message.to}`,
-    `Subject: ${encodeHeader(message.subject)}`,
-    'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    '',
-    `--${boundary}`,
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: 8bit',
-    '',
-    normalizeLines(message.text),
-    `--${boundary}`,
-    'Content-Type: text/html; charset=UTF-8',
-    'Content-Transfer-Encoding: 8bit',
-    '',
-    normalizeLines(message.html),
-    `--${boundary}--`,
-    '.',
-  ].join('\r\n');
-
-  await sendRaw(socket, payload);
-  await readResponse(socket);
-  await sendCommand(socket, 'QUIT');
-  socket.end();
-}
-
-function waitForReady(socket: Socket | TLSSocket) {
-  return new Promise<void>((resolve, reject) => {
-    if (!socket.connecting && socket.readyState === 'open') {
-      resolve();
-      return;
-    }
-
-    socket.once('connect', resolve);
-    socket.once('secureConnect', resolve);
-    socket.once('error', reject);
-  });
-}
-
-function readResponse(socket: Socket | TLSSocket) {
-  return new Promise<string>((resolve, reject) => {
-    let response = '';
-
-    function cleanup() {
-      socket.off('data', onData);
-      socket.off('error', onError);
-    }
-
-    function onError(error: Error) {
-      cleanup();
-      reject(error);
-    }
-
-    function onData(chunk: Buffer) {
-      response += chunk.toString('utf8');
-      const lines = response.split(/\r?\n/).filter(Boolean);
-      const lastLine = lines.at(-1);
-
-      if (lastLine && /^\d{3} /.test(lastLine)) {
-        cleanup();
-
-        const status = Number(lastLine.slice(0, 3));
-        if (status >= 400) {
-          reject(new Error(`SMTP command failed with status ${status}`));
-          return;
-        }
-
-        resolve(response);
-      }
-    }
-
-    socket.on('data', onData);
-    socket.once('error', onError);
-  });
-}
-
-async function sendCommand(
-  socket: Socket | TLSSocket,
-  command: string,
-  expectedStatus?: number,
+async function sendSmtpMailWithTimeout(
+  options: SmtpOptions,
+  message: MailMessage,
 ) {
-  await sendRaw(socket, `${command}\r\n`);
-  const response = await readResponse(socket);
-  const status = Number(response.trim().slice(0, 3));
+  const transporter = nodemailer.createTransport({
+    host: options.host,
+    port: options.port,
+    secure: options.port === 465,
+    auth:
+      options.user && options.password
+        ? {
+            user: options.user,
+            pass: options.password,
+          }
+        : undefined,
+    connectionTimeout: smtpConnectionTimeoutMs,
+    greetingTimeout: smtpGreetingTimeoutMs,
+    socketTimeout: smtpSocketTimeoutMs,
+  });
 
-  if (expectedStatus && !response.startsWith(String(expectedStatus))) {
-    throw new Error(`SMTP command failed with status ${status}`);
+  try {
+    await withTimeout(
+      transporter.sendMail({
+        from: options.from,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+      smtpSendTimeoutMs,
+      'SMTP send timeout',
+    );
+  } finally {
+    transporter.close();
   }
-
-  return response;
 }
 
-function sendRaw(socket: Socket | TLSSocket, value: string) {
-  return new Promise<void>((resolve, reject) => {
-    socket.write(value, (error) => {
-      if (error) {
-        reject(error);
-        return;
-      }
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string) {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-      resolve();
-    });
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
   });
 }

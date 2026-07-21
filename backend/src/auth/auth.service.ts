@@ -230,8 +230,8 @@ export class AuthService {
       });
     } catch (error) {
       console.error(
-        `[password-reset] Failed to send reset email for user ${user.id}.`,
-        error,
+        '[password-reset] Failed to send reset email:',
+        error instanceof Error ? error.message : 'Unknown SMTP error',
       );
     }
 
