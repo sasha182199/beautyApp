@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "BeautyManager",
-  description: "Modern salon management for beauty professionals",
+  description: "Сучасне керування салоном для beauty-фахівців",
 };
 
 export default function RootLayout({
@@ -12,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="uk" className="h-full antialiased">
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

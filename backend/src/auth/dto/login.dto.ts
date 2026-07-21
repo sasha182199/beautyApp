@@ -1,10 +1,10 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail()
+  @IsEmail({}, { message: 'Введіть коректну електронну пошту.' })
   email: string;
 
-  @IsString()
-  @MinLength(6)
+  @IsString({ message: 'Заповніть це поле.' })
+  @IsNotEmpty({ message: 'Заповніть це поле.' })
   password: string;
 }

@@ -1,7 +1,9 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
+import type { MailService } from './mail.service';
 import { hashPassword, verifyStoredPassword } from './passwords';
 
 jest.mock('../prisma/prisma.service', () => ({
@@ -37,6 +39,7 @@ type UserCreateArgs = {
     email: string;
     passwordHash: string;
     firstName: string;
+    phone: string | null;
     role: 'OWNER';
     salonId: string;
   };
@@ -115,7 +118,15 @@ describe('AuthService', () => {
       signAsync: signAsyncMock,
     } as unknown as JwtService;
 
-    service = new AuthService(prisma, jwtService);
+    const mailService = {
+      sendPasswordResetEmail: jest.fn(),
+    } as unknown as MailService;
+
+    const configService = {
+      get: jest.fn(),
+    } as unknown as ConfigService;
+
+    service = new AuthService(prisma, jwtService, mailService, configService);
   });
 
   it('should be defined', () => {
@@ -151,10 +162,12 @@ describe('AuthService', () => {
       firstName: ' Owner ',
       email: ' OWNER@Example.com ',
       password: 'secret123',
+      phone: '+380 67 123 45 67',
     });
 
     expect(savedUserArgs).toBeDefined();
     expect(savedUserArgs?.data.email).toBe('owner@example.com');
+    expect(savedUserArgs?.data.phone).toBe('+380 67 123 45 67');
     expect(savedUserArgs?.data.passwordHash).not.toBe('secret123');
     await expect(
       verifyStoredPassword('secret123', savedUserArgs?.data.passwordHash || ''),
@@ -170,7 +183,9 @@ describe('AuthService', () => {
         email: 'missing@example.com',
         password: 'secret123',
       }),
-    ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+    ).rejects.toThrow(
+      new UnauthorizedException('Неправильна електронна пошта або пароль.'),
+    );
 
     findFirstMock.mockResolvedValueOnce({
       ...user,
@@ -182,7 +197,9 @@ describe('AuthService', () => {
         email: 'owner@example.com',
         password: 'wrong-password',
       }),
-    ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+    ).rejects.toThrow(
+      new UnauthorizedException('Неправильна електронна пошта або пароль.'),
+    );
   });
 
   it('logs in with bcrypt hashes without returning the password hash', async () => {
@@ -244,7 +261,9 @@ describe('AuthService', () => {
         email: 'owner@example.com',
         password: '$2b$not-a-valid-bcrypt-hash',
       }),
-    ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+    ).rejects.toThrow(
+      new UnauthorizedException('Неправильна електронна пошта або пароль.'),
+    );
 
     expect(updateMock).not.toHaveBeenCalled();
   });

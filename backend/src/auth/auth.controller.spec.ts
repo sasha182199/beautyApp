@@ -12,6 +12,8 @@ describe('AuthController', () => {
     const authService = {
       register: jest.fn(),
       login: jest.fn(),
+      forgotPassword: jest.fn(),
+      resetPassword: jest.fn(),
     } as unknown as AuthService;
 
     controller = new AuthController(authService);
