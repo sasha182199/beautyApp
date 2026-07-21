@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { cn } from '../components/ui';
 
 type StoredSalon = {
@@ -46,7 +46,7 @@ export default function DashboardLayout({
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const pathname = usePathname();
 
-    const navigation = [
+    const navigation = useMemo(() => [
         { href: '/dashboard', label: 'Панель керування', icon: 'M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm8 0h8v-9h-8v9Zm0-16v5h8V4h-8Z' },
         { href: '/dashboard/appointments', label: 'Записи', icon: 'M7 2v3M17 2v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z' },
         { href: '/dashboard/calendar', label: 'Розклад', icon: 'M4 6h16M4 12h16M4 18h10' },
@@ -55,7 +55,8 @@ export default function DashboardLayout({
         { href: '/dashboard/services', label: 'Послуги', icon: 'M5 7h14M5 12h14M5 17h10' },
         { href: '/dashboard/finance', label: 'Фінанси', icon: 'M4 18V8m5 10V4m5 14v-7m5 7V6' },
         { href: '/dashboard/profile', label: 'Профіль', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0' },
-    ];
+    ], []);
+    const primaryMobileNavigation = navigation.slice(0, 4);
 
     useEffect(() => {
         function loadStoredProfile() {
@@ -90,6 +91,28 @@ export default function DashboardLayout({
             window.removeEventListener('beauty:user-updated', loadStoredProfile);
         };
     }, []);
+
+    useEffect(() => {
+        if (!isMenuOpen) {
+            return;
+        }
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        function closeOnEscape(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setIsMenuOpen(false);
+            }
+        }
+
+        window.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [isMenuOpen]);
 
     function logout() {
         localStorage.clear();
@@ -150,7 +173,7 @@ export default function DashboardLayout({
                         </button>
                     </div>
 
-                    <nav className="space-y-2">
+                    <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
                         {navigation.map((item) => {
                             const isActive =
                                 item.href === '/dashboard'
@@ -186,8 +209,8 @@ export default function DashboardLayout({
                         })}
                     </nav>
 
-                    <div className="mt-auto pt-8">
-                        <div className="mb-4 rounded-[1.5rem] border border-rose-100 bg-rose-50/70 p-4">
+                    <div className="pt-6">
+                        <div className="mb-4 hidden rounded-[1.5rem] border border-rose-100 bg-rose-50/70 p-4 lg:block">
                             <p className="text-sm font-bold text-stone-900">Фокус на сьогодні</p>
                             <p className="mt-1 text-xs leading-5 text-stone-500">
                                 Тримайте свій розклад у порядку та оновлюйте нотатки клієнтів.
@@ -228,11 +251,71 @@ export default function DashboardLayout({
                         </button>
                     </header>
 
-                    <div className="min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10">
+                    <div className="min-w-0 p-4 pb-28 sm:p-6 sm:pb-28 md:pb-6 lg:p-8 xl:p-10">
                         {children}
                     </div>
                 </section>
             </div>
+
+            <nav
+                className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/80 bg-white/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.35rem)] pt-2 shadow-[0_-14px_40px_rgba(68,48,43,0.10)] backdrop-blur md:hidden"
+                aria-label="Головна мобільна навігація"
+            >
+                <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
+                    {primaryMobileNavigation.map((item) => {
+                        const isActive =
+                            item.href === '/dashboard'
+                                ? pathname === item.href
+                                : pathname.startsWith(item.href);
+
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={cn(
+                                    'flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] font-black transition',
+                                    isActive ? 'bg-stone-950 text-white' : 'text-stone-500 hover:bg-stone-100 hover:text-stone-950',
+                                )}
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="1.8"
+                                    className="h-5 w-5"
+                                    aria-hidden="true"
+                                >
+                                    <path d={item.icon} />
+                                </svg>
+                                <span className="max-w-full truncate">
+                                    {item.href === '/dashboard' ? 'Панель' : item.label}
+                                </span>
+                            </Link>
+                        );
+                    })}
+                    <button
+                        type="button"
+                        onClick={() => setIsMenuOpen(true)}
+                        className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] font-black text-stone-500 transition hover:bg-stone-100 hover:text-stone-950"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="1.8"
+                            className="h-5 w-5"
+                            aria-hidden="true"
+                        >
+                            <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <span>Ще</span>
+                    </button>
+                </div>
+            </nav>
         </main>
     );
 }

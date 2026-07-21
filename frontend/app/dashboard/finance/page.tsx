@@ -390,8 +390,8 @@ export default function FinancePage() {
       </Card>
 
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-stone-950/30 px-4 py-6 backdrop-blur-sm">
-          <Card className="w-full max-w-2xl">
+        <div className="fixed inset-0 z-50 flex items-end bg-stone-950/30 px-3 pb-[env(safe-area-inset-bottom)] pt-6 backdrop-blur-sm sm:items-center sm:justify-center sm:px-4 sm:py-6">
+          <Card className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-b-none sm:rounded-[1.75rem]" role="dialog" aria-modal="true">
             <form onSubmit={saveExpense} className="space-y-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -402,7 +402,7 @@ export default function FinancePage() {
                     Запишіть матеріали, оренду, рекламу або інші бізнес-витрати.
                   </p>
                 </div>
-                <Button type="button" variant="secondary" onClick={closeForm}>
+                <Button type="button" variant="secondary" onClick={closeForm} className="w-full sm:w-auto">
                   Скасувати
                 </Button>
               </div>
@@ -419,6 +419,7 @@ export default function FinancePage() {
                   value={form.amount}
                   onChange={(e) => updateFormField('amount', e.target.value)}
                   type="number"
+                  inputMode="decimal"
                   min="0.01"
                   step="0.01"
                   placeholder="Сума"
@@ -472,13 +473,13 @@ export default function FinancePage() {
             />
           )}
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-3">
             <StatCard label="Доходи" value={formatMoney(stats.monthRevenue)} tone="emerald" />
             <StatCard label="Витрати" value={formatMoney(stats.monthExpenses)} tone="rose" />
             <StatCard label="Чистий прибуток" value={formatMoney(stats.monthNetProfit)} tone="amber" />
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
             <StatCard label="Дохід сьогодні" value={formatMoney(stats.todayRevenue)} tone="rose" />
             <StatCard label="Дохід за тиждень" value={formatMoney(stats.weekRevenue)} tone="amber" />
             <StatCard label="Завершені записи" value={stats.completedAppointmentsCount} tone="emerald" />

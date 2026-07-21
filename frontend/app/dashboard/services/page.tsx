@@ -159,6 +159,7 @@ export default function ServicesPage() {
           onChange={(e) => setForm({ ...form, price: e.target.value })}
           placeholder="Ціна"
           type="number"
+          inputMode="decimal"
           className={inputClass}
           required
         />
@@ -168,6 +169,7 @@ export default function ServicesPage() {
           onChange={(e) => setForm({ ...form, duration: e.target.value })}
           placeholder="Тривалість, хв"
           type="number"
+          inputMode="numeric"
           className={inputClass}
           required
         />

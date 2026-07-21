@@ -355,7 +355,7 @@ export default function ProfilePage() {
       <section className="overflow-hidden rounded-[2rem] border border-white/80 bg-white shadow-[0_24px_80px_rgba(68,48,43,0.10)]">
         <div className="bg-gradient-to-br from-rose-100 via-white to-amber-50 px-5 py-8 sm:px-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="h-36 w-36 shrink-0 overflow-hidden rounded-full border-4 border-white bg-stone-100 shadow-2xl shadow-rose-200/50">
+            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-stone-100 shadow-2xl shadow-rose-200/50 sm:h-36 sm:w-36">
               {avatarSrc ? (
                 <div
                   aria-label={fullName}
@@ -366,7 +366,7 @@ export default function ProfilePage() {
                   }}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-4xl font-black text-stone-800">
+                <div className="flex h-full w-full items-center justify-center text-2xl font-black text-stone-800 sm:text-4xl">
                   {initialsFor(profile.user)}
                 </div>
               )}
@@ -375,7 +375,7 @@ export default function ProfilePage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <h3 className="break-words text-4xl font-black tracking-tight text-stone-950">{fullName}</h3>
+                  <h3 className="break-words text-2xl font-black tracking-tight text-stone-950 sm:text-4xl">{fullName}</h3>
                   <p className="mt-2 text-sm font-semibold text-stone-600">
                     {displayRole(profile.user.role)} у {profile.salon.name}
                   </p>
@@ -424,6 +424,7 @@ export default function ProfilePage() {
             <input
               value={form.phone}
               onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
+              type="tel"
               className={`mt-2 ${inputClass}`}
               placeholder="+380..."
             />
@@ -470,7 +471,7 @@ export default function ProfilePage() {
           description="Дохід рахується із завершених записів за цінами послуг цього салону."
         />
 
-        <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
           <StatCard label="Усього клієнтів" value={profile.stats.totalClients} tone="rose" />
           <StatCard label="Усього записів" value={profile.stats.totalAppointments} tone="amber" />
           <StatCard label="Завершені записи" value={profile.stats.completedAppointments} tone="emerald" />

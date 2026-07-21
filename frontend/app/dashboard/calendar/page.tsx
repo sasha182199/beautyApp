@@ -810,6 +810,39 @@ export default function CalendarPage() {
         </select>
       </Card>
 
+      <div className="md:hidden">
+        <div className="overflow-x-auto pb-2">
+          <div className="flex w-max gap-2">
+            {weekDays.map((day) => {
+              const key = getDateKey(day);
+              const isSelected = key === getDateKey(selectedDate);
+              const items = appointmentsByDate[key] || [];
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => openDay(day)}
+                  className={`min-h-16 w-20 shrink-0 rounded-2xl border px-3 py-2 text-center shadow-sm transition ${
+                    isSelected
+                      ? 'border-stone-950 bg-stone-950 text-white'
+                      : 'border-stone-200 bg-white text-stone-700'
+                  }`}
+                >
+                  <span className="block text-xs font-bold uppercase">
+                    {new Intl.DateTimeFormat('uk-UA', { weekday: 'short' }).format(day)}
+                  </span>
+                  <span className="mt-1 block text-lg font-black">{day.getDate()}</span>
+                  <span className={`mt-1 block text-[11px] font-bold ${isSelected ? 'text-white/75' : 'text-stone-400'}`}>
+                    {items.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {editForm && (
         <Card className="border-rose-200 bg-rose-50/40">
           <form onSubmit={saveEditedAppointment} className="space-y-4">

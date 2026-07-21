@@ -7,6 +7,7 @@ import {
   Badge,
   Card,
   EmptyState,
+  MobileAccordionSection,
   PageHeader,
   PageShell,
   SectionHeader,
@@ -480,6 +481,30 @@ export default function DashboardPage() {
 
       {message && <Alert>{message}</Alert>}
 
+      {!loading && (
+        <nav className="grid grid-cols-2 gap-3 md:hidden" aria-label="Швидкі дії">
+          {[
+            { href: '/dashboard/appointments', label: 'Створити запис', icon: 'M12 5v14M5 12h14' },
+            { href: '/dashboard/clients', label: 'Додати клієнта', icon: 'M16 14c2.2 0 4 1.3 4 3v1H4v-1c0-1.7 1.8-3 4-3m8 0H8m8 0a4 4 0 1 0-8 0' },
+            { href: '/dashboard/finance', label: 'Додати витрату', icon: 'M12 3v18M17 8H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H6' },
+            { href: '/dashboard/calendar', label: 'Відкрити календар', icon: 'M7 2v3M17 2v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z' },
+          ].map((action) => (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="flex min-h-14 items-center gap-3 rounded-[1.25rem] border border-stone-200/80 bg-white px-4 py-3 text-sm font-black text-stone-900 shadow-sm"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+                  <path d={action.icon} />
+                </svg>
+              </span>
+              <span className="min-w-0 break-words leading-5">{action.label}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {loading ? (
         <DashboardSkeleton />
       ) : (
@@ -491,7 +516,33 @@ export default function DashboardPage() {
             />
           )}
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:hidden">
+            <StatCard label="Дохід сьогодні" value={`${formatMoney(dashboardData.todayRevenue)} грн`} tone="rose" />
+            <StatCard label="Записи сьогодні" value={dashboardData.todayAppointmentsCount} tone="sky" />
+            <StatCard label="Майбутні записи" value={dashboardData.upcomingAppointmentsCount} tone="rose" />
+            <StatCard label="Чистий прибуток" value={`${formatMoney(stats.monthNetProfit)} грн`} tone="emerald" />
+          </div>
+
+          <MobileAccordionSection
+            title="Ключові показники"
+            summary={`${dashboardData.clientsCount} клієнтів · ${dashboardData.servicesCount} послуг`}
+            className="md:hidden"
+          >
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <StatCard label="Дохід за тиждень" value={`${formatMoney(dashboardData.weekRevenue)} грн`} tone="amber" />
+              <StatCard label="Дохід за місяць" value={`${formatMoney(dashboardData.monthRevenue)} грн`} tone="emerald" />
+              <StatCard label="Завершені записи" value={dashboardData.completedAppointmentsCount} tone="emerald" />
+              <StatCard label="Клієнти" value={dashboardData.clientsCount} tone="stone" />
+              <StatCard label="Послуги" value={dashboardData.servicesCount} tone="amber" />
+              <StatCard label="Майстри" value={dashboardData.mastersCount} tone="sky" />
+              <StatCard label="Моделі" value={dashboardData.monthModelAppointmentsCount} tone="rose" />
+              <StatCard label="Навчання" value={dashboardData.monthTrainingAppointmentsCount} tone="amber" />
+              <StatCard label="Витрати за місяць" value={`${formatMoney(stats.monthExpenses)} грн`} tone="rose" />
+              <StatCard label="Чистий прибуток за місяць" value={`${formatMoney(stats.monthNetProfit)} грн`} tone="emerald" />
+            </div>
+          </MobileAccordionSection>
+
+          <div className="hidden gap-5 md:grid md:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Дохід сьогодні" value={`${formatMoney(dashboardData.todayRevenue)} грн`} tone="rose" />
             <StatCard label="Дохід за тиждень" value={`${formatMoney(dashboardData.weekRevenue)} грн`} tone="amber" />
             <StatCard label="Дохід за місяць" value={`${formatMoney(dashboardData.monthRevenue)} грн`} tone="emerald" />
@@ -558,7 +609,120 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <div className="space-y-3 md:hidden">
+            <MobileAccordionSection
+              title="Найближчі записи"
+              summary={`${dashboardData.upcomingAppointments.length} із ${dashboardData.upcomingAppointmentsCount} майбутніх`}
+            >
+              {dashboardData.upcomingAppointments.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 p-4 text-sm font-medium text-stone-400">
+                  Найближчих запланованих записів немає
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {dashboardData.upcomingAppointments.map((appointment) => (
+                    <Link
+                      key={appointment.id}
+                      href="/dashboard/appointments"
+                      className="block rounded-2xl border border-stone-100 bg-stone-50 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-black text-stone-950">{getAppointmentClientName(appointment)}</p>
+                          <p className="mt-1 truncate text-xs font-semibold text-stone-500">{formatDateTime(appointment.appointmentDate)}</p>
+                        </div>
+                        <Badge tone={statusTone(appointment.status)}>{statusLabel(appointment.status)}</Badge>
+                      </div>
+                      <p className="mt-3 truncate text-sm font-bold text-stone-700">{appointment.service.name}</p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </MobileAccordionSection>
+
+            <MobileAccordionSection
+              title="Останні клієнти"
+              summary={`${dashboardData.recentClients.length} нових контактів`}
+            >
+              {dashboardData.recentClients.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 p-4 text-sm font-medium text-stone-400">
+                  Клієнтів ще немає
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {dashboardData.recentClients.map((client) => (
+                    <Link
+                      key={client.id}
+                      href={`/dashboard/clients/${client.id}`}
+                      className="flex min-w-0 items-center gap-3 rounded-2xl border border-stone-100 bg-stone-50 p-4"
+                    >
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white text-xs font-black text-rose-600 shadow-sm">
+                        {client.firstName[0]}
+                        {client.lastName[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-black text-stone-950">{getClientName(client)}</p>
+                        <p className="mt-1 truncate text-xs font-medium text-stone-500">{client.phone}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </MobileAccordionSection>
+
+            <MobileAccordionSection
+              title="Популярні послуги"
+              summary={`${dashboardData.topServices.length} у рейтингу`}
+            >
+              {dashboardData.topServices.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 p-4 text-sm font-medium text-stone-400">
+                  Послуг ще немає
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {dashboardData.topServices.map(({ service, count, completedRevenue }, index) => (
+                    <div key={service.id} className="rounded-2xl border border-stone-100 bg-stone-50 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-black text-stone-950">{service.name}</p>
+                          <p className="mt-1 truncate text-xs font-semibold text-stone-500">
+                            {service.duration} хв · {formatMoney(service.price)} грн
+                          </p>
+                        </div>
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-xs font-black text-stone-600">
+                          {index + 1}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold text-stone-600">
+                        <span className="rounded-full bg-white px-3 py-1 shadow-sm">{count} записів</span>
+                        <span className="rounded-full bg-white px-3 py-1 shadow-sm">{formatMoney(completedRevenue)} грн</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </MobileAccordionSection>
+
+            <MobileAccordionSection
+              title="Аналітика місяця"
+              summary={`${dashboardData.monthCompletedAppointmentsCount} завершених записів`}
+            >
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-stone-100 bg-stone-50 p-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-stone-400">Топ-клієнт</p>
+                  <p className="mt-2 truncate text-lg font-black text-stone-950">
+                    {dashboardData.topClientOfMonth?.name || 'Немає даних'}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-stone-100 bg-stone-50 p-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-stone-400">Завантаження майстрів</p>
+                  <p className="mt-2 text-lg font-black text-stone-950">{dashboardData.masterWorkload.length}</p>
+                </div>
+              </div>
+            </MobileAccordionSection>
+          </div>
+
+          <div className="hidden grid-cols-1 gap-5 md:grid xl:grid-cols-3">
             <Card className="min-w-0 space-y-5 overflow-hidden">
               <SectionHeader
                 title="Найближчі записи"
@@ -679,7 +843,7 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <div className="hidden grid-cols-1 gap-5 md:grid xl:grid-cols-2">
             <Card className="min-w-0 space-y-5 overflow-hidden">
               <SectionHeader title="Топ-клієнт місяця" description="За доходом із завершених записів цього місяця." />
               {dashboardData.topClientOfMonth ? (

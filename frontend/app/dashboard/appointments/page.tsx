@@ -797,6 +797,7 @@ export default function AppointmentsPage() {
                 value={form.customPrice}
                 onChange={(e) => updateField('customPrice', e.target.value)}
                 type="number"
+                inputMode="decimal"
                 min="0"
                 placeholder="Вартість"
                 className={inputClass}
@@ -821,6 +822,7 @@ export default function AppointmentsPage() {
                   value={form.customPrice}
                   onChange={(e) => updateField('customPrice', e.target.value)}
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   placeholder="Вартість"
                   className={inputClass}
@@ -879,6 +881,7 @@ export default function AppointmentsPage() {
                 value={form.newClientPhone}
                 onChange={(e) => updateField('newClientPhone', e.target.value)}
                 placeholder="Телефон клієнта"
+                type="tel"
                 className={inputClass}
                 required
               />
@@ -905,6 +908,7 @@ export default function AppointmentsPage() {
                 value={form.clientPhone}
                 onChange={(e) => updateField('clientPhone', e.target.value)}
                 placeholder="Телефон"
+                type="tel"
                 className={inputClass}
                 required
               />
@@ -1010,6 +1014,7 @@ export default function AppointmentsPage() {
                         value={editForm.customPrice}
                         onChange={(e) => updateEditField('customPrice', e.target.value)}
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         placeholder="Вартість"
                         className={inputClass}
@@ -1034,6 +1039,7 @@ export default function AppointmentsPage() {
                           value={editForm.customPrice}
                           onChange={(e) => updateEditField('customPrice', e.target.value)}
                           type="number"
+                          inputMode="decimal"
                           min="0"
                           placeholder="Вартість"
                           className={inputClass}
@@ -1082,6 +1088,7 @@ export default function AppointmentsPage() {
                         value={editForm.clientPhone}
                         onChange={(e) => updateEditField('clientPhone', e.target.value)}
                         placeholder="Телефон"
+                        type="tel"
                         className={inputClass}
                         required
                       />

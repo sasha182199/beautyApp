@@ -253,8 +253,8 @@ export default function MastersPage() {
       {message && <Alert>{message}</Alert>}
 
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-stone-950/30 px-4 py-6 backdrop-blur-sm">
-          <Card className="w-full max-w-2xl">
+        <div className="fixed inset-0 z-50 flex items-end bg-stone-950/30 px-3 pb-[env(safe-area-inset-bottom)] pt-6 backdrop-blur-sm sm:items-center sm:justify-center sm:px-4 sm:py-6">
+          <Card className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-b-none sm:rounded-[1.75rem]" role="dialog" aria-modal="true">
             <form onSubmit={saveMaster} className="space-y-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -265,7 +265,7 @@ export default function MastersPage() {
                     {editingMaster ? 'Оновіть контактні дані майстра.' : 'Створіть обліковий запис майстра у вашому салоні.'}
                   </p>
                 </div>
-                <Button type="button" variant="secondary" onClick={closeForm} className="whitespace-nowrap">
+                <Button type="button" variant="secondary" onClick={closeForm} className="w-full whitespace-nowrap sm:w-auto">
                   Скасувати
                 </Button>
               </div>
@@ -288,6 +288,7 @@ export default function MastersPage() {
                 <input
                   value={form.phone}
                   onChange={(e) => updateField('phone', e.target.value)}
+                  type="tel"
                   placeholder="Телефон"
                   className={inputClass}
                   required

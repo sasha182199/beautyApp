@@ -479,7 +479,7 @@ export default function ClientDetailsPage() {
             </div>
           </Card>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-6">
             <StatCard label="Усі візити" value={client.totalVisits ?? client.appointments.length} tone="amber" />
             <StatCard label="Завершені візити" value={client.totalCompletedVisits} tone="emerald" />
             <StatCard label="Загальні витрати" value={formatMoney(client.totalSpent ?? client.totalRevenue)} tone="rose" />

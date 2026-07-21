@@ -270,6 +270,7 @@ export default function ClientsPage() {
             value={form.phone}
             onChange={(e) => updateField('phone', e.target.value)}
             placeholder="Телефон"
+            type="tel"
             className={inputClass}
             required
           />
@@ -343,7 +344,9 @@ export default function ClientsPage() {
                       <h3 className="break-words text-xl font-bold tracking-tight text-stone-950">
                         {getClientName(client)}
                       </h3>
-                      <p className="mt-1 text-sm font-medium text-stone-500">{client.phone}</p>
+                      <a href={`tel:${client.phone}`} className="mt-1 inline-flex text-sm font-medium text-stone-500 hover:text-rose-600">
+                        {client.phone}
+                      </a>
                       {client.notes && <p className="mt-4 text-sm leading-6 text-stone-500">{client.notes}</p>}
                     </div>
 

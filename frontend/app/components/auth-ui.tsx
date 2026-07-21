@@ -40,8 +40,8 @@ export function AuthShell({
   subtitle: string;
 }) {
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top_left,#fff7ed_0,#f7f1ee_35%,#f3e8e3_100%)] px-4 py-6 text-stone-950 sm:px-6 lg:px-8">
-      <div className="mx-auto grid min-h-[calc(100vh-3rem)] w-full max-w-7xl grid-cols-1 items-center gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+    <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top_left,#fff7ed_0,#f7f1ee_35%,#f3e8e3_100%)] px-3 py-4 text-stone-950 sm:px-6 sm:py-6 lg:px-8">
+      <div className="mx-auto grid min-h-[calc(100svh-2rem)] w-full max-w-7xl grid-cols-1 items-center gap-6 lg:min-h-[calc(100vh-3rem)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
         <section className="hidden min-w-0 rounded-[2rem] border border-white/70 bg-white/65 p-6 shadow-[0_24px_80px_rgba(68,48,43,0.10)] backdrop-blur lg:block lg:p-8">
           <BrandMark />
 
@@ -153,8 +153,8 @@ export function AuthShell({
         </section>
 
         <section className="min-w-0">
-          <div className="mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/80 bg-white/95 p-5 shadow-[0_24px_80px_rgba(68,48,43,0.12)] sm:p-8">
-            <div className="mb-7 lg:hidden">
+          <div className="mx-auto w-full max-w-[520px] rounded-[1.5rem] border border-white/80 bg-white/95 p-4 shadow-[0_24px_80px_rgba(68,48,43,0.12)] sm:rounded-[2rem] sm:p-8">
+            <div className="mb-5 lg:hidden">
               <BrandMark />
             </div>
 
@@ -162,7 +162,7 @@ export function AuthShell({
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-rose-500">
                 Beauty Manager
               </p>
-              <h2 className="mt-3 text-3xl font-black tracking-tight text-stone-950">
+              <h2 className="mt-3 text-2xl font-black tracking-tight text-stone-950 sm:text-3xl">
                 {title}
               </h2>
               <p className="mt-2 text-sm leading-6 text-stone-500">
