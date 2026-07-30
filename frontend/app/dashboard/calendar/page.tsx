@@ -79,6 +79,17 @@ type EditAppointmentForm = {
   notes: string;
 };
 
+type NewAppointmentForm = {
+  clientMode: 'existing' | 'guest';
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  serviceId: string;
+  masterId: string;
+  appointmentDate: string;
+  notes: string;
+};
+
 const statusLabels: Record<AppointmentStatus, string> = {
   SCHEDULED: 'Заплановано',
   COMPLETED: 'Завершено',
@@ -300,11 +311,12 @@ function getMonthGrid(date: Date) {
   return days;
 }
 
-function ActionIcon({ type }: { type: 'edit' | 'done' | 'cancel' }) {
+function ActionIcon({ type }: { type: 'edit' | 'done' | 'cancel' | 'delete' }) {
   const paths = {
     edit: 'M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Zm11-12 3 3',
     done: 'M20 6 9 17l-5-5',
     cancel: 'M6 6l12 12M18 6 6 18',
+    delete: 'M5 7h14M10 11v6M14 11v6M9 7l1-3h4l1 3M7 7l1 13h8l1-13',
   };
 
   return (
@@ -326,10 +338,12 @@ function AppointmentCard({
   appointment,
   onEdit,
   onStatusChange,
+  onDelete,
 }: {
   appointment: Appointment;
   onEdit: (appointment: Appointment) => void;
   onStatusChange: (id: string, status: AppointmentStatus) => void;
+  onDelete: (id: string) => void;
 }) {
   return (
     <Card className="min-w-0 overflow-hidden space-y-5">
@@ -391,6 +405,9 @@ function AppointmentCard({
         >
           <ActionIcon type="cancel" />
           <span>Скасувати</span>
+        </Button>
+        <Button type="button" onClick={() => onDelete(appointment.id)} variant="danger" className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap px-4 xl:w-auto" aria-label="Видалити запис">
+          <ActionIcon type="delete" /><span>Видалити</span>
         </Button>
       </div>
     </Card>
@@ -463,7 +480,7 @@ export default function CalendarPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [masters, setMasters] = useState<Master[]>([]);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [view, setView] = useState<CalendarView>('day');
+  const [view, setView] = useState<CalendarView>('month');
   const [selectedMasterId, setSelectedMasterId] = useState('');
   const [selectedType, setSelectedType] = useState<AppointmentType | 'ALL'>('ALL');
   const [editingAppointmentId, setEditingAppointmentId] = useState<string | null>(null);
@@ -471,6 +488,9 @@ export default function CalendarPage() {
   const [loading, setLoading] = useState(true);
   const [savingEdit, setSavingEdit] = useState(false);
   const [message, setMessage] = useState('');
+  const [newForm, setNewForm] = useState<NewAppointmentForm | null>(null);
+  const [savingNew, setSavingNew] = useState(false);
+  const [isDayPanelOpen, setIsDayPanelOpen] = useState(false);
   const didFocusInitialAppointment = useRef(false);
 
   const apiFetch = useCallback(async (path: string, options: RequestInit = {}) => {
@@ -685,6 +705,51 @@ export default function CalendarPage() {
     }
   }
 
+  async function deleteAppointment(id: string) {
+    if (!window.confirm('Видалити цей запис?')) return;
+    setMessage('');
+    try {
+      const response = await apiFetch(`/appointments/${id}`, { method: 'DELETE' });
+      if (!response) return;
+      if (response.status === 401) return handleUnauthorized();
+      if (!response.ok) throw new Error(await getErrorMessage(response, 'Не вдалося видалити запис'));
+      setAppointments((current) => current.filter((appointment) => appointment.id !== id));
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : 'Не вдалося видалити запис');
+    }
+  }
+
+  async function createAppointment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newForm) return;
+    setSavingNew(true);
+    setMessage('');
+    try {
+      const body: Record<string, unknown> = {
+        type: 'CLIENT',
+        serviceId: newForm.serviceId,
+        masterId: newForm.masterId || undefined,
+        appointmentDate: new Date(newForm.appointmentDate).toISOString(),
+        notes: newForm.notes.trim() || undefined,
+      };
+      if (newForm.clientMode === 'existing') body.clientId = newForm.clientId;
+      else {
+        body.clientName = newForm.clientName.trim();
+        body.clientPhone = newForm.clientPhone.trim();
+      }
+      const response = await apiFetch('/appointments', { method: 'POST', body: JSON.stringify(body) });
+      if (!response) return;
+      if (response.status === 401) return handleUnauthorized();
+      if (!response.ok) throw new Error(await getErrorMessage(response, 'Не вдалося створити запис'));
+      setNewForm(null);
+      await loadData();
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : 'Не вдалося створити запис');
+    } finally {
+      setSavingNew(false);
+    }
+  }
+
   function startEditing(appointment: Appointment) {
     setEditingAppointmentId(appointment.id);
     setEditForm({
@@ -710,6 +775,22 @@ export default function CalendarPage() {
     setEditForm(null);
   }
 
+  function openCreate(date = selectedDate) {
+    const atTen = new Date(date);
+    atTen.setHours(10, 0, 0, 0);
+    setNewForm({
+      clientMode: clients.length ? 'existing' : 'guest',
+      clientId: clients[0]?.id || '',
+      clientName: '',
+      clientPhone: '',
+      serviceId: services[0]?.id || '',
+      masterId: masters[0]?.id || '',
+      appointmentDate: toDateTimeLocal(atTen.toISOString()),
+      notes: '',
+    });
+    setMessage('');
+  }
+
   function updateEditField<Key extends keyof EditAppointmentForm>(key: Key, value: EditAppointmentForm[Key]) {
     setEditForm((current) => (current ? { ...current, [key]: value } : current));
   }
@@ -730,7 +811,7 @@ export default function CalendarPage() {
 
   function openDay(date: Date) {
     setSelectedDate(date);
-    setView('day');
+    setIsDayPanelOpen(true);
   }
 
   useEffect(() => {
@@ -749,6 +830,23 @@ export default function CalendarPage() {
 
       {message && <Alert>{message}</Alert>}
 
+      <div className="flex justify-end">
+        <Button type="button" onClick={() => openCreate()} aria-label="Створити запис">+ Створити запис</Button>
+      </div>
+
+      {isDayPanelOpen && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-stone-950/30 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label="Записи на день">
+          <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-stone-900 sm:p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-4 dark:border-stone-800">
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-rose-500">Записи на день</p><h3 className="mt-1 text-xl font-black text-stone-950">{formatDate(selectedDate)}</h3><p className="mt-1 text-sm text-stone-500">Усього записів: {dayAppointments.length}</p></div>
+              <Button type="button" variant="ghost" onClick={() => setIsDayPanelOpen(false)} aria-label="Закрити записи на день">Закрити</Button>
+            </div>
+            <div className="mt-4"><Button type="button" className="w-full" onClick={() => openCreate(selectedDate)}>+ Створити запис на цю дату</Button></div>
+            {dayAppointments.length === 0 ? <div className="mt-5 rounded-2xl border border-dashed border-stone-200 bg-stone-50 p-5 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-800">Записів немає. Оберіть «Створити запис», щоб додати перший.</div> : <div className="mt-5 space-y-3">{dayAppointments.map((appointment) => <button key={appointment.id} type="button" onClick={() => { setIsDayPanelOpen(false); startEditing(appointment); }} className="w-full rounded-2xl border border-stone-200 bg-white p-4 text-left shadow-sm transition hover:border-rose-300 hover:bg-rose-50/40 focus:outline-none focus:ring-4 focus:ring-rose-100 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm font-black text-stone-950">{formatAppointmentTime(appointment)} · {getAppointmentClientName(appointment)}</p><p className="mt-1 truncate text-sm text-stone-500">{appointment.service.name} · {getAppointmentClientPhone(appointment)}</p><p className="mt-1 text-xs text-stone-500">{appointment.master ? getMasterName(appointment.master) : 'Майстра не вказано'} · {calculateAppointmentRevenue(appointment)} ₴</p></div><Badge tone={statusTone(appointment.status)}>{statusLabels[appointment.status]}</Badge></div></button>)}</div>}
+          </div>
+        </div>
+      )}
+
       <Card className="space-y-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
@@ -759,13 +857,13 @@ export default function CalendarPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:flex xl:flex-wrap xl:justify-end">
-            <Button type="button" variant="secondary" onClick={() => setSelectedDate(new Date())} className="whitespace-nowrap">
+            <Button type="button" variant="secondary" onClick={() => setSelectedDate(new Date())} aria-label="Повернутися до сьогодні" className="whitespace-nowrap">
               Сьогодні
             </Button>
-            <Button type="button" variant="secondary" onClick={() => movePeriod(-1)} className="whitespace-nowrap">
+            <Button type="button" variant="secondary" onClick={() => movePeriod(-1)} aria-label="Попередній період" className="whitespace-nowrap">
               Попередній період
             </Button>
-            <Button type="button" variant="secondary" onClick={() => movePeriod(1)} className="whitespace-nowrap">
+            <Button type="button" variant="secondary" onClick={() => movePeriod(1)} aria-label="Наступний період" className="whitespace-nowrap">
               Наступний період
             </Button>
           </div>
@@ -842,6 +940,23 @@ export default function CalendarPage() {
           </div>
         </div>
       </div>
+
+      {newForm && (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-stone-950/40 p-0 backdrop-blur-sm sm:place-items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Створити запис">
+          <form onSubmit={createAppointment} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-2xl dark:bg-stone-900 sm:max-w-xl sm:rounded-[2rem] sm:p-6">
+            <div className="flex items-start justify-between gap-4"><div><h3 className="text-xl font-black text-stone-950">Створити запис</h3><p className="mt-1 text-sm text-stone-500">Дата вже вибрана у календарі.</p></div><Button type="button" variant="ghost" onClick={() => setNewForm(null)} aria-label="Закрити форму">Закрити</Button></div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <select value={newForm.clientMode} onChange={(e) => setNewForm({ ...newForm, clientMode: e.target.value as NewAppointmentForm['clientMode'] })} className={selectClass}><option value="existing">Існуючий клієнт</option><option value="guest">Гостьовий клієнт</option></select>
+              {newForm.clientMode === 'existing' ? <select value={newForm.clientId} onChange={(e) => setNewForm({ ...newForm, clientId: e.target.value })} className={selectClass} required><option value="">Оберіть клієнта</option>{clients.map((client) => <option key={client.id} value={client.id}>{getClientName(client)} · {client.phone}</option>)}</select> : <><input value={newForm.clientName} onChange={(e) => setNewForm({ ...newForm, clientName: e.target.value })} className={inputClass} placeholder="Ім’я клієнта" required /><input value={newForm.clientPhone} onChange={(e) => setNewForm({ ...newForm, clientPhone: e.target.value })} className={inputClass} placeholder="Телефон" inputMode="tel" required /></>}
+              <select value={newForm.serviceId} onChange={(e) => setNewForm({ ...newForm, serviceId: e.target.value })} className={selectClass} required><option value="">Оберіть послугу</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name} · {service.duration} хв</option>)}</select>
+              <select value={newForm.masterId} onChange={(e) => setNewForm({ ...newForm, masterId: e.target.value })} className={selectClass}><option value="">Без майстра</option>{masters.map((master) => <option key={master.id} value={master.id}>{getMasterName(master)}</option>)}</select>
+              <input type="datetime-local" value={newForm.appointmentDate} onChange={(e) => setNewForm({ ...newForm, appointmentDate: e.target.value })} className={inputClass} required />
+              <textarea value={newForm.notes} onChange={(e) => setNewForm({ ...newForm, notes: e.target.value })} className={`${textareaClass} sm:col-span-2`} placeholder="Нотатки" rows={3} />
+            </div>
+            <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setNewForm(null)}>Скасувати</Button><Button disabled={savingNew}>{savingNew ? 'Збереження…' : 'Створити запис'}</Button></div>
+          </form>
+        </div>
+      )}
 
       {editForm && (
         <Card className="border-rose-200 bg-rose-50/40">
@@ -1044,6 +1159,7 @@ export default function CalendarPage() {
                   appointment={appointment}
                   onEdit={startEditing}
                   onStatusChange={updateStatus}
+                  onDelete={deleteAppointment}
                 />
               ))}
             </div>
@@ -1095,6 +1211,8 @@ export default function CalendarPage() {
             const key = getDateKey(day);
             const items = appointmentsByDate[key] || [];
             const isCurrentMonth = day.getMonth() === selectedDate.getMonth();
+            const isToday = key === getDateKey(new Date());
+            const isSelected = key === getDateKey(selectedDate);
 
             return (
               <button
@@ -1102,7 +1220,11 @@ export default function CalendarPage() {
                 type="button"
                 onClick={() => openDay(day)}
                 className={`min-h-36 rounded-[1.5rem] border bg-white p-4 text-left shadow-[0_18px_60px_rgba(68,48,43,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_24px_70px_rgba(68,48,43,0.10)] ${
-                  isCurrentMonth ? 'border-stone-200/80' : 'border-stone-100 opacity-60'
+                  isSelected
+                    ? 'border-rose-400 ring-2 ring-rose-100 dark:ring-rose-950'
+                    : isToday
+                      ? 'border-rose-300 bg-rose-50/30 dark:bg-rose-950/20'
+                      : isCurrentMonth ? 'border-stone-200/80' : 'border-stone-100 opacity-60'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

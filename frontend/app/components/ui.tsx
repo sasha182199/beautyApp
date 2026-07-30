@@ -5,7 +5,7 @@ export function cn(...values: Array<string | false | null | undefined>) {
 }
 
 export const inputClass =
-  'min-h-11 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-rose-300 focus:ring-4 focus:ring-rose-100';
+  'min-h-11 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-rose-300 focus:ring-4 focus:ring-rose-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:placeholder:text-stone-500 dark:focus:ring-rose-950';
 
 export const selectClass = inputClass;
 
@@ -73,7 +73,7 @@ export function Card({
     <div
       {...props}
       className={cn(
-        'rounded-[1.5rem] border border-stone-200/80 bg-white p-4 shadow-[0_18px_60px_rgba(68,48,43,0.08)] md:rounded-[1.75rem] md:p-5',
+        'rounded-[1.5rem] border border-stone-200/80 bg-white p-4 shadow-[0_18px_60px_rgba(68,48,43,0.08)] dark:border-stone-700 dark:bg-stone-900 dark:shadow-none md:rounded-[1.75rem] md:p-5',
         className,
       )}
     >
@@ -223,8 +223,8 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
 }) {
   const variants = {
-    primary: 'bg-stone-950 text-white hover:bg-stone-800',
-    secondary: 'border border-stone-200 bg-white text-stone-800 hover:bg-stone-50',
+    primary: 'bg-stone-950 text-white hover:bg-stone-800 dark:bg-rose-500 dark:text-stone-950 dark:hover:bg-rose-400',
+    secondary: 'border border-stone-200 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:hover:bg-stone-700',
     danger: 'bg-red-50 text-red-700 hover:bg-red-100',
     ghost: 'bg-transparent text-stone-500 hover:bg-stone-100 hover:text-stone-900',
   };

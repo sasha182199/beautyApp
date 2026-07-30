@@ -5,6 +5,11 @@
   --foreground: #1c1917;
 }
 
+.dark {
+  --background: #171412;
+  --foreground: #f5f1ed;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -25,6 +30,28 @@ body {
   background: #fecdd3;
   color: #1c1917;
 }
+
+/* Shared dark-mode safety net for the existing compact UI. Individual components
+   use explicit dark classes where their semantics need a different surface. */
+.dark [class~="bg-white"],
+.dark [class*="bg-white/"] { background-color: #211d1b !important; }
+.dark [class~="bg-stone-50"],
+.dark [class*="bg-stone-50/"] { background-color: #282320 !important; }
+.dark [class~="bg-stone-100"],
+.dark [class*="bg-stone-100/"] { background-color: #302a27 !important; }
+.dark [class*="text-stone-950"],
+.dark [class*="text-stone-900"],
+.dark [class*="text-stone-800"] { color: #faf7f5 !important; }
+.dark [class*="text-stone-700"],
+.dark [class*="text-stone-600"],
+.dark [class*="text-stone-500"] { color: #c7bbb3 !important; }
+.dark [class*="text-stone-400"] { color: #9f918a !important; }
+.dark [class*="border-stone-"] { border-color: #4a413c !important; }
+.dark [class*="border-white"] { border-color: #4a413c !important; }
+.dark [class*="bg-rose-50"] { background-color: #3b2529 !important; }
+.dark [class*="bg-emerald-50"] { background-color: #19352b !important; }
+.dark [class*="bg-sky-50"] { background-color: #1d3039 !important; }
+.dark [class*="bg-amber-50"] { background-color: #3a2c1a !important; }
 
 button,
 a,

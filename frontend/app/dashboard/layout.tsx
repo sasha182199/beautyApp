@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { cn } from '../components/ui';
+import { ThemeToggle } from '../components/theme-toggle';
 
 type StoredSalon = {
     name?: string;
@@ -124,7 +125,7 @@ export default function DashboardLayout({
     }
 
     return (
-        <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top_left,#fff7ed_0,#f7f1ee_34%,#efe7e3_100%)] text-stone-950">
+        <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top_left,#fff7ed_0,#f7f1ee_34%,#efe7e3_100%)] text-stone-950 dark:bg-[radial-gradient(circle_at_top_left,#2c2221_0,#171412_52%,#12100f_100%)] dark:text-stone-50">
             <div className="flex min-h-screen min-w-0">
                 {isMenuOpen && (
                     <button
@@ -210,6 +211,9 @@ export default function DashboardLayout({
                     </nav>
 
                     <div className="pt-6">
+                        <div className="mb-4">
+                            <ThemeToggle />
+                        </div>
                         <div className="mb-4 hidden rounded-[1.5rem] border border-rose-100 bg-rose-50/70 p-4 lg:block">
                             <p className="text-sm font-bold text-stone-900">Фокус на сьогодні</p>
                             <p className="mt-1 text-xs leading-5 text-stone-500">
